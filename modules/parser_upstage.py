@@ -3,6 +3,10 @@ parser_upstage.py — Upstage Document Parse API 파서
 
 PDF를 시각적으로 렌더링하므로 0pt/흰색 hidden text가 자연스럽게 제외됩니다.
 응답의 markdown/text 필드는 항상 비어있으므로 elements[].content.html만 사용합니다.
+
+parse_cache 우선 로드:
+  results/parse_cache/{fname}.json 이 있으면 API 호출 없이 캐시에서 로드합니다.
+  preparse.py로 미리 파싱해두면 팀원들이 API 없이 인덱싱 가능합니다.
 """
 
 import json
@@ -11,6 +15,7 @@ import time
 import urllib.error
 import urllib.request
 from html.parser import HTMLParser
+from pathlib import Path
 
 
 class _TextExtractor(HTMLParser):
@@ -33,13 +38,17 @@ def _html_to_text(html: str) -> str:
     return ex.text()
 
 
-def parse_pdf(pdf_path: str, api_key: str = "") -> list[dict]:
-    """Upstage Document Parse API로 PDF를 파싱합니다.
+def _cache_path(pdf_path: str) -> Path:
+    """PDF 파일에 대응하는 parse_cache JSON 경로."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from config import PARSE_CACHE_DIR
+    fname = Path(pdf_path).stem + ".json"
+    return Path(PARSE_CACHE_DIR) / fname
 
-    반환: [{page: int, text: str}, ...]
-    """
-    api_key = api_key or os.environ.get("UPSTAGE_API_KEY", "")
 
+def _call_api(pdf_path: str, api_key: str) -> list[dict]:
+    """Upstage DP API 호출 → [{page, text}, ...] 반환."""
     boundary = "----UpstageDocParseBoundary"
     with open(pdf_path, "rb") as f:
         file_data = f.read()
@@ -94,5 +103,34 @@ def parse_pdf(pdf_path: str, api_key: str = "") -> list[dict]:
         text = _html_to_text(" ".join(page_html[pg]))
         if text:
             pages.append({"page": pg, "text": text})
+
+    return pages
+
+
+def parse_pdf(pdf_path: str, api_key: str = "") -> list[dict]:
+    """PDF를 파싱합니다. parse_cache가 있으면 API 호출 없이 로드합니다.
+
+    반환: [{page: int, text: str}, ...]
+    """
+    cache = _cache_path(pdf_path)
+
+    # ── 캐시 히트 ─────────────────────────────────────────────────────────
+    if cache.exists():
+        data = json.loads(cache.read_text(encoding="utf-8"))
+        print(f"    [캐시] {Path(pdf_path).name}")
+        return data["pages"]
+
+    # ── API 호출 ──────────────────────────────────────────────────────────
+    api_key = api_key or os.environ.get("UPSTAGE_API_KEY", "")
+    pages   = _call_api(pdf_path, api_key)
+
+    # 캐시 저장
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "source":    Path(pdf_path).name,
+        "model":     "document-parse",
+        "pages":     pages,
+    }
+    cache.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     return pages

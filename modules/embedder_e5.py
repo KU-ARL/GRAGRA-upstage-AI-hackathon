@@ -16,7 +16,7 @@ class E5Embedder:
         if self._model is None:
             from sentence_transformers import SentenceTransformer
             print("  → [E5] 임베딩 모델 로드 중 (최초 1회)...")
-            self._model = SentenceTransformer("intfloat/e5-base-v2")
+            self._model = SentenceTransformer("intfloat/e5-base-v2", device="cuda")
         return self._model
 
     def embed_passages(self, texts: list[str]) -> np.ndarray:

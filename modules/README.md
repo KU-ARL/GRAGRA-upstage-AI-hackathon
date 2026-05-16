@@ -182,7 +182,7 @@ export LLM_MODEL=solar-mini
 **Step 4** — 실행 및 비교:
 
 ```bash
-source experiments/default.env && python baseline_rag.py
+source experiments/default.env && python sample_baseline_rag.py
 # → submission_upstage_e5_multihop_solar-mini.csv
 
 source experiments/rerank.env && python baseline_rag.py

@@ -1,4 +1,16 @@
+# ── 대용량 인덱스 캐시 (기본 gitignore) ─────────────────────────────────
+# 대회용 전체 corpus 인덱스는 수백MB → git 비적합
+# results/cache/*.faiss
+# results/cache/*.pkl
+
+# parse_cache는 공유 대상 → gitignore 제외
+# results/parse_cache/  ← 커밋해서 팀원과 공유
+
+# 실험별 submission 결과
+# results/*/submission.csv
+
 results/
+
 __pycache__/
 *.pyc
 .env

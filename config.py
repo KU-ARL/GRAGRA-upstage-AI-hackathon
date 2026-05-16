@@ -9,11 +9,13 @@ config.py — 파이프라인 전체 설정
 
 ── 결과물 디렉토리 구조 ────────────────────────────────────
 results/
-├── cache/                          ← 인덱스 캐시 (파싱·임베딩·청크 조합 공유)
-│   ├── upstage_e5_400.pkl
-│   ├── upstage_e5_400.pkl.faiss
+├── parse_cache/                    ← DP 파싱 결과 JSON (git 공유)
+│   ├── budget_2026.json
 │   └── ...
-└── upstage_e5_multihop_solar-mini/ ← 실험별 디렉토리
+├── cache/                          ← FAISS+BM25 인덱스 (로컬, gitignore)
+│   ├── upstage_e5_400.pkl
+│   └── ...
+└── upstage_e5_multihop_solar-mini/ ← 실험별 submission
     └── submission.csv
 """
 
@@ -23,27 +25,27 @@ import os
 PARSE_BACKEND    = os.environ.get("PARSE_BACKEND",    "upstage")    # upstage | pdfplumber
 EMBED_BACKEND    = os.environ.get("EMBED_BACKEND",    "e5")         # e5 | upstage
 RETRIEVE_BACKEND = os.environ.get("RETRIEVE_BACKEND", "multihop")   # multihop | hybrid
-LLM_MODEL        = os.environ.get("LLM_MODEL",        "solar-mini") # solar-mini | solar-pro
+LLM_MODEL        = os.environ.get("LLM_MODEL",        "solar-pro3") # solar-pro3 | solar-pro2 | solar-mini | syn-pro
 
 # ── 하이퍼파라미터 ────────────────────────────────────────────────────────
 CHUNK_SIZE     = int(os.environ.get("CHUNK_SIZE",    "400"))
 CHUNK_OVERLAP  = int(os.environ.get("CHUNK_OVERLAP", "80"))
-RETRIEVE_TOP_K = int(os.environ.get("TOP_K",         "5"))
+RETRIEVE_TOP_K = int(os.environ.get("TOP_K",         "8"))
 
 # ── 데이터 경로 ───────────────────────────────────────────────────────────
 CORPUS_DIR      = "distribution/corpus"
 TEST_SUITE_PATH = "distribution/test_suite/Encrypted_Test_Suite.json"
 
 # ── 결과물 경로 ───────────────────────────────────────────────────────────
-# 인덱스 캐시: 파싱·임베딩·청크가 같으면 retriever/LLM이 달라도 공유
-_CACHE_DIR      = os.path.join("results", "cache")
-INDEX_CACHE     = os.path.join(_CACHE_DIR, f"{PARSE_BACKEND}_{EMBED_BACKEND}_{CHUNK_SIZE}.pkl")
+PARSE_CACHE_DIR = os.path.join("results", "parse_cache")   # DP 결과 JSON (공유용)
+_INDEX_CACHE_DIR = os.path.join("results", "cache")         # FAISS+BM25 (로컬)
 
-# 실험 디렉토리: 모든 축의 조합으로 구분
+INDEX_CACHE     = os.path.join(_INDEX_CACHE_DIR, f"{PARSE_BACKEND}_{EMBED_BACKEND}_{CHUNK_SIZE}.pkl")
 EXPERIMENT_NAME = f"{PARSE_BACKEND}_{EMBED_BACKEND}_{RETRIEVE_BACKEND}_{LLM_MODEL}"
 EXPERIMENT_DIR  = os.path.join("results", EXPERIMENT_NAME)
 SUBMISSION_PATH = os.path.join(EXPERIMENT_DIR, "submission.csv")
 
 # 디렉토리 자동 생성
-os.makedirs(_CACHE_DIR,     exist_ok=True)
-os.makedirs(EXPERIMENT_DIR, exist_ok=True)
+os.makedirs(PARSE_CACHE_DIR,  exist_ok=True)
+os.makedirs(_INDEX_CACHE_DIR, exist_ok=True)
+os.makedirs(EXPERIMENT_DIR,   exist_ok=True)

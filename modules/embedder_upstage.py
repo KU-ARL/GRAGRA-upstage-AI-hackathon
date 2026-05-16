@@ -1,8 +1,9 @@
 """
 embedder_upstage.py — Upstage Embedding API 구현체
 
-solar-embedding-1-large 모델을 사용합니다.
 query/passage 역할이 별도 모델로 분리되어 있습니다.
+  embedding-passage : 청크 인덱싱용
+  embedding-query   : 질문 검색용
 """
 
 import json
@@ -10,8 +11,8 @@ import os
 import urllib.request
 import numpy as np
 
-PASSAGE_MODEL = "solar-embedding-1-large-passage"
-QUERY_MODEL   = "solar-embedding-1-large-query"
+PASSAGE_MODEL = "embedding-passage"
+QUERY_MODEL   = "embedding-query"
 API_URL       = "https://api.upstage.ai/v1/embeddings"
 BATCH_SIZE    = 100  # Upstage API 입력 제한 대비
 
